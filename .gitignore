@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+
+# Runtime/generated files
+logs/
+*.log
+data/processed/*
+!data/processed/.gitkeep
+.pytest_cache/
+**/__pycache__/
+
+# Frontend dependencies/build output
+node_modules/
+dist/
+build/
+.next/
+out/
+
+# Local backups and private/generated research data
+docs/backup-*/
+docs/audit-baseline-*/
+*.encoding-backup
+data/input/spectroscopy/*
+!data/input/spectroscopy/.gitkeep
+*.chk
+*.fchk
+*.cube
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
