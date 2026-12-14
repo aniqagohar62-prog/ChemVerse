@@ -1,4 +1,4 @@
-"""Spectroscopy data ingestion and transparent processing utilities.
+﻿"""Spectroscopy data ingestion and transparent processing utilities.
 
 Original uploaded files are retained byte-for-byte under data/input/spectroscopy.
 Processed arrays are returned separately and never overwrite source files.
@@ -6,6 +6,7 @@ Processed arrays are returned separately and never overwrite source files.
 from __future__ import annotations
 
 import io
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -16,21 +17,25 @@ import pandas as pd
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 100_000
 ALLOWED_EXTENSIONS = {".csv", ".txt", ".xlsx"}
-DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "input" / "spectroscopy"
+DATA_DIR = (
+    Path(os.getenv("TMPDIR", "/tmp")) / "chemverse" / "spectroscopy"
+    if os.getenv("VERCEL") == "1"
+    else Path(__file__).resolve().parents[3] / "data" / "input" / "spectroscopy"
+)
 
 FTIR_RANGES = [
-    {"group":"O–H (alcohol/phenol)","min":3200,"max":3600,"note":"Broad band; hydrogen bonding affects position."},
-    {"group":"O–H (carboxylic acid)","min":2500,"max":3300,"note":"Very broad characteristic envelope."},
-    {"group":"N–H","min":3300,"max":3500,"note":"One or two bands depending on amine class."},
-    {"group":"≡C–H","min":3260,"max":3330,"note":"Sharp terminal alkyne C–H stretch."},
-    {"group":"C–H (sp³)","min":2850,"max":2960,"note":"Aliphatic C–H stretching region."},
-    {"group":"C–H (sp²)","min":3000,"max":3100,"note":"Alkene/aromatic C–H stretching region."},
-    {"group":"C≡N","min":2210,"max":2260,"note":"Nitrile stretching region."},
-    {"group":"C≡C","min":2100,"max":2260,"note":"Often weak; may be absent for symmetrical alkynes."},
+    {"group":"Oâ€“H (alcohol/phenol)","min":3200,"max":3600,"note":"Broad band; hydrogen bonding affects position."},
+    {"group":"Oâ€“H (carboxylic acid)","min":2500,"max":3300,"note":"Very broad characteristic envelope."},
+    {"group":"Nâ€“H","min":3300,"max":3500,"note":"One or two bands depending on amine class."},
+    {"group":"â‰¡Câ€“H","min":3260,"max":3330,"note":"Sharp terminal alkyne Câ€“H stretch."},
+    {"group":"Câ€“H (spÂ³)","min":2850,"max":2960,"note":"Aliphatic Câ€“H stretching region."},
+    {"group":"Câ€“H (spÂ²)","min":3000,"max":3100,"note":"Alkene/aromatic Câ€“H stretching region."},
+    {"group":"Câ‰¡N","min":2210,"max":2260,"note":"Nitrile stretching region."},
+    {"group":"Câ‰¡C","min":2100,"max":2260,"note":"Often weak; may be absent for symmetrical alkynes."},
     {"group":"C=O","min":1650,"max":1800,"note":"Position depends strongly on functional-group environment."},
     {"group":"C=C (aromatic/alkene)","min":1450,"max":1680,"note":"Overlapping modes are common."},
-    {"group":"C–O","min":1000,"max":1300,"note":"Alcohol, ether, ester and related vibrations."},
-    {"group":"C–N","min":1020,"max":1350,"note":"Amine/amide region; overlaps with other modes."},
+    {"group":"Câ€“O","min":1000,"max":1300,"note":"Alcohol, ether, ester and related vibrations."},
+    {"group":"Câ€“N","min":1020,"max":1350,"note":"Amine/amide region; overlaps with other modes."},
 ]
 
 def _read_frame(filename: str, content: bytes) -> pd.DataFrame:
@@ -173,7 +178,7 @@ def analyze_spectrum(
     return {
         "file_id":file_id,"source_filename":stored_name,"technique":technique,
         "title":title or f"{technique.replace('_',' ').upper()} spectrum",
-        "x_label":{"uv_vis":"Wavelength (nm)","ftir":"Wavenumber (cm⁻¹)","raman":"Raman shift (cm⁻¹)","fluorescence":"Wavelength (nm)","nmr":"Chemical shift (ppm)"}[technique],
+        "x_label":{"uv_vis":"Wavelength (nm)","ftir":"Wavenumber (cmâ»Â¹)","raman":"Raman shift (cmâ»Â¹)","fluorescence":"Wavelength (nm)","nmr":"Chemical shift (ppm)"}[technique],
         "y_label":"Transmittance (selected units)" if technique=="ftir" and mode=="transmittance" else ("Absorbance (selected units)" if technique in {"uv_vis","ftir"} else "Intensity (selected units)"),
         "x":plot_x.tolist(),"y":plot_y.tolist(),"original_x":x.tolist(),"original_y":original_y.tolist(),
         "processed_y":y.tolist(),"peaks":peaks,"lambda_max":lambda_max,
@@ -203,3 +208,4 @@ def beer_lambert_calibration(concentrations: list[float], absorbances: list[floa
             "path_length_cm":float(path_length_cm),"molar_absorptivity_if_concentration_is_mol_l":float(slope/path_length_cm),
             "calibration_points":len(c),"calculation_steps":["Fit ordinary least-squares line A = m c + b to the supplied standards.","Calculate unknown concentration as (A_unknown - b) / m."],
             "notes":["Concentrations must use one consistent unit. Molar absorptivity is only meaningful when concentration is mol/L and path length is cm.","Inspect residuals and calibration range; do not extrapolate without justification.","The fitted intercept is retained rather than forced through zero."]}
+
